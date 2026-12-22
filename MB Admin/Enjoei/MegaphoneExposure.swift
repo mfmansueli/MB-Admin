@@ -15,4 +15,22 @@ nonisolated struct MegaphoneExposure: Equatable, Sendable, Codable {
         case priceToIncreaseExposure = "price_to_increase_exposure"
         case discountLabel = "discount"
     }
+
+    init(productID: Int, kind: MegaphoneExposureKind, priceToIncreaseExposure: Double?, discountLabel: String?) {
+        self.productID = productID
+        self.kind = kind
+        self.priceToIncreaseExposure = priceToIncreaseExposure
+        self.discountLabel = discountLabel
+    }
+
+    /// Só `product_id` é obrigatório: `exposure` ausente/nulo e campos opcionais em outro formato
+    /// viram "sem informação" em vez de derrubar o lote inteiro (um item ruim esvaziava a loja).
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        productID = try container.decode(Int.self, forKey: .productID)
+        kind = try container.decodeIfPresent(MegaphoneExposureKind.self, forKey: .kind)
+            ?? .other(MegaphoneExposureKind.nullRawValue)
+        priceToIncreaseExposure = try? container.decodeIfPresent(Double.self, forKey: .priceToIncreaseExposure)
+        discountLabel = try? container.decodeIfPresent(String.self, forKey: .discountLabel)
+    }
 }

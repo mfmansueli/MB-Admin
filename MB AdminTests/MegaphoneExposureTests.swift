@@ -39,4 +39,31 @@ struct MegaphoneExposureTests {
         #expect(payload.products.count == 1)
         #expect(payload.products.first?.productID == 142963399)
     }
+
+    @Test("um produto com exposure nulo não derruba o lote inteiro")
+    func exposicaoNulaNaoDerrubaLote() throws {
+        let nulo = #"{"product_id": 1, "exposure": null, "price_to_increase_exposure": null, "discount": null}"#
+        let semCampo = #"{"product_id": 2}"#
+        let foraDoFormato = #"{"product_id": 3, "exposure": 7, "price_to_increase_exposure": "351", "discount": 56}"#
+        let json = #"{"products": [\#(Self.exposureJSON), \#(nulo), \#(semCampo), \#(foraDoFormato)]}"#
+
+        let payload = try JSONDecoder().decode(MegaphoneExposuresPayload.self, from: Data(json.utf8))
+
+        #expect(payload.products.map(\.productID) == [142963399, 1, 2, 3])
+        #expect(payload.products[0].kind == .reducedForFreeOrMaximumAfterDiscount)
+        #expect(payload.products[1].kind == .other(MegaphoneExposureKind.nullRawValue))
+        #expect(payload.products[2].kind == .other(MegaphoneExposureKind.nullRawValue))
+        #expect(payload.products[3].kind == .other(MegaphoneExposureKind.nonStringRawValue))
+        #expect(payload.products[3].priceToIncreaseExposure == nil)
+        #expect(payload.products[3].discountLabel == nil)
+    }
+
+    @Test("a exposição salva em disco volta igual")
+    func codificaEDecodificaDeVolta() throws {
+        let original = MegaphoneExposure(
+            productID: 9, kind: .other(MegaphoneExposureKind.nullRawValue), priceToIncreaseExposure: 10, discountLabel: "- 5%"
+        )
+        let data = try JSONEncoder().encode(original)
+        #expect(try JSONDecoder().decode(MegaphoneExposure.self, from: data) == original)
+    }
 }

@@ -22,6 +22,19 @@ struct MegaphoneExposureKindTests {
         #expect(try decode("algo_novo_do_enjoei") == .other("algo_novo_do_enjoei"))
     }
 
+    @Test("exposure nulo não quebra a decodificação")
+    func nuloViraOther() throws {
+        let kind = try JSONDecoder().decode(MegaphoneExposureKind.self, from: Data("null".utf8))
+        #expect(kind == .other(MegaphoneExposureKind.nullRawValue))
+        #expect(kind.requiresDiscountDecision == false)
+    }
+
+    @Test("exposure que não é texto não quebra a decodificação")
+    func naoTextoViraOther() throws {
+        let kind = try JSONDecoder().decode(MegaphoneExposureKind.self, from: Data("3".utf8))
+        #expect(kind == .other(MegaphoneExposureKind.nonStringRawValue))
+    }
+
     @Test("só os dois casos do spec pedem a decisão de desconto")
     func soDoisCasosPedemDesconto() {
         #expect(MegaphoneExposureKind.maximumAfterDiscount.requiresDiscountDecision)

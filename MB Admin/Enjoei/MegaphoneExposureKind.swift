@@ -27,8 +27,24 @@ nonisolated enum MegaphoneExposureKind: Equatable, Sendable {
 }
 
 nonisolated extension MegaphoneExposureKind: Codable {
+    /// Valor guardado em `.other` quando o Enjoei manda `exposure: null`.
+    static let nullRawValue = "null"
+    /// Valor guardado em `.other` quando `exposure` vem com um tipo que não é texto.
+    static let nonStringRawValue = "nao_texto"
+
     init(from decoder: Decoder) throws {
-        let raw = try decoder.singleValueContainer().decode(String.self)
+        // Um produto com `exposure` nulo (ou fora do formato) não pode derrubar o lote: a leitura de
+        // uma loja inteira falhava por um item só, e a aba "publicados" ficava vazia (loja Mary,
+        // 2026-12-22).
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() {
+            self = .other(Self.nullRawValue)
+            return
+        }
+        guard let raw = try? container.decode(String.self) else {
+            self = .other(Self.nonStringRawValue)
+            return
+        }
         switch raw {
         case "maximum_for_free": self = .maximumForFree
         case "maximum_after_discount": self = .maximumAfterDiscount
